@@ -6,6 +6,11 @@
 <title>Join a Circle — WordApp</title>
 <meta property="og:title" content="You're invited to study the Word together">
 <meta property="og:description" content="A Circle in WordApp — read a passage, write your reflection, then see the others'. Tap to join.">
+<meta property="og:image" content="https://wordapp.app/join-preview.png">
+<meta property="og:image:width" content="600">
+<meta property="og:image:height" content="600">
+<meta property="og:image:alt" content="The WordApp icon">
+<meta name="twitter:card" content="summary">
 <style>
   :root { --bg:#F8F1E4; --surface:#FFFCF5; --gold:#B57A14; --gold-deep:#8A6D2E; --text:#2E2115; --muted:#6B5E45; --dim:#8A7F68; --border:#E3D7BF; --inverse:#FBF5E8; }
   html,body { margin:0; background:var(--bg); color:var(--text); font-family: "EB Garamond", Georgia, "Times New Roman", serif; }
@@ -18,14 +23,19 @@
   .primary { background:var(--gold); color:var(--inverse); }
   .secondary { background:var(--surface); color:var(--muted); border:1px solid var(--border); }
   .small { font-size:14px; color:var(--dim); text-align:center; margin-top:14px; }
+  .preview { display:block; width:96px; height:96px; border-radius:22px; margin:0 0 20px; }
+  h1, .plan { overflow-wrap:anywhere; }
+  .plan { color:var(--text); }
   .rule { height:1px; background:var(--border); margin:28px 0; }
   ol { color:var(--muted); font-size:16px; line-height:1.6; padding-left:20px; }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <img class="preview" src="join-preview.png" width="96" height="96" alt="">
   <div class="mark">WORDAPP · CIRCLES</div>
-  <h1>You're invited to study the Word together.</h1>
+  <h1 id="title">You're invited to study the Word together.</h1>
+  <p class="plan" id="plan" hidden></p>
   <p>A Circle reads a passage, each person writes a reflection, and then you see each other's. Remote or around a table.</p>
 
   <div class="code" id="code">— — — —</div>
@@ -40,11 +50,30 @@
   <ol>
     <li>Tap <b>Open in WordApp</b> if you already have it — you'll land on the join screen.</li>
     <li>No app yet? Tap <b>Get WordApp</b>. The code is copied for you — after you sign in, WordApp offers to join this Circle.</li>
-    <li>Or just type the code: Home → <i>Study together — Circles</i> → <i>I have a code</i>.</li>
+    <li>Or type the code yourself: in WordApp, open <i>Circles</i> and choose <i>I have a code</i>.</li>
   </ol>
 </div>
 <script>
   var code = (new URLSearchParams(location.search).get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  // The invite link carries the Circle's name, plan, step and who invited after "#". A browser never sends that
+  // part to a server; it is read here and shown as plain text. Nothing is stored or fetched.
+  var about = new URLSearchParams(location.hash.slice(1));
+  function told(key, max) {
+    return (about.get(key) || "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+  }
+  function name() {
+    var circle = told("c", 60), by = told("by", 40), plan = told("p", 60);
+    var step = /^([1-9]\d{0,2})-([1-9]\d{0,2})$/.exec(about.get("s") || "");
+    var named = circle.replace(/\.+$/, "");
+    var title = circle ? (by ? by + " invited you to join " + named + "." : "You're invited to join " + named + ".")
+      : (by ? by + " invited you to study the Word together." : "You're invited to study the Word together.");
+    document.getElementById("title").textContent = title;
+    var line = document.getElementById("plan");
+    line.hidden = !plan;
+    line.textContent = plan ? "Studying \u201c" + plan + "\u201d" + (step && +step[1] <= +step[2] ? " \u00b7 session " + step[1] + " of " + step[2] : "") + "." : "";
+  }
+  name();
+  window.addEventListener("hashchange", name);
   var el = document.getElementById("code");
   if (code) { el.textContent = code; document.getElementById("open").href = "wordapp://join/" + code; }
   else { document.getElementById("expiry").textContent = "This link is missing its code — ask for a fresh invite."; }
